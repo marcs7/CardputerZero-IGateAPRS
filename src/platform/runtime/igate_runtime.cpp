@@ -14,6 +14,7 @@
 #endif
 
 #include <chrono>
+#include <cstdio>
 
 namespace platform::runtime {
 namespace {
@@ -181,6 +182,22 @@ void IGateRuntime::poll() {
         core_.on_aprsis_line(line, now, wall);
     }
     core_.tick(now, wall);
+
+    // One console line per new packet (useful over SSH / in the launcher log).
+    const auto& log = core_.log();
+    std::size_t fresh = 0;
+    while (fresh < log.size() && log[fresh].seq > last_logged_seq_) {
+        ++fresh;
+    }
+    for (std::size_t i = fresh; i-- > 0;) {
+        const auto& rec = log[i];
+        std::printf("[igate][I] %-5s %s %s\n", igate::origin_tag(rec.origin),
+                    rec.gated ? "GATED" : (rec.note.empty() ? "-" : rec.note.c_str()), rec.tnc2.c_str());
+    }
+    if (fresh > 0) {
+        last_logged_seq_ = log.front().seq;
+        std::fflush(stdout);
+    }
 }
 
 vhf::VhfStatus IGateRuntime::vhf_status() const {

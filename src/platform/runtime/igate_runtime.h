@@ -69,6 +69,7 @@ private:
     std::unique_ptr<net::AprsIsLink> aprsis_;
     std::unique_ptr<radio::LoraService> lora_;
     bool started_{false};
+    uint64_t last_logged_seq_{0};
 };
 
 std::string resolve_backend(const std::string& requested, const char* device_default);
